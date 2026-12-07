@@ -1,4 +1,4 @@
-# StudyMate AI v2 - Full Frontend (50+ Figma Frames)
+# StudyMate AI  - Full Frontend 
 
 ## 1. Cách cập nhật Logo App trên điện thoại Android (thay logo Flutter mặc định)
 Trong gói này đã tạo sẵn file ảnh `assets/icon/app_icon.png` và cấu hình `flutter_launcher_icons`. Bạn chỉ cần chạy 2 lệnh sau trong terminal:
