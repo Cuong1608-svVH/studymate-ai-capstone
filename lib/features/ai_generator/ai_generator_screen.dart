@@ -1,0 +1,184 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/figma_scaffold.dart';
+import '../../data/providers/study_providers.dart';
+import '../../domain/models/study_models.dart';
+
+class AiGeneratorScreen extends ConsumerStatefulWidget {
+  final NoteModel? initialNote;
+  const AiGeneratorScreen({super.key, this.initialNote});
+
+  @override
+  ConsumerState<AiGeneratorScreen> createState() => _AiGeneratorScreenState();
+}
+
+class _AiGeneratorScreenState extends ConsumerState<AiGeneratorScreen> {
+  NoteModel? _selectedNote;
+  int _count = 5;
+  DifficultyLevel _difficulty = DifficultyLevel.medium;
+  bool _isStreaming = false;
+  final List<String> _streamLogs = [];
+
+  @override
+  void initState() {
+    super.initState();
+    final notes = ref.read(notesProvider);
+    _selectedNote =
+        widget.initialNote ?? (notes.isNotEmpty ? notes.first : null);
+  }
+
+  Future<void> _generate() async {
+    if (_selectedNote == null) return;
+    setState(() {
+      _isStreaming = true;
+      _streamLogs.clear();
+    });
+
+    await for (final log in AiStudyService.streamGenerateQuestions(
+        _selectedNote!, _count, _difficulty)) {
+      if (!mounted) return;
+      setState(() => _streamLogs.add(log));
+    }
+
+    if (!mounted) return;
+    final questions =
+        AiStudyService.buildQuestionsFromNote(_selectedNote!, _count);
+
+    ref.read(activeQuizSessionProvider.notifier).state = ActiveQuizSession(
+      title: _selectedNote!.title,
+      subjectName: _selectedNote!.subjectName,
+      difficulty: _difficulty.label,
+      questions: questions,
+    );
+
+    setState(() => _isStreaming = false);
+    context.push('/quiz-intro');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final notes = ref.watch(notesProvider);
+
+    return FigmaScaffold(
+      appBar: AppBar(title: const Text('AI tạo câu hỏi trắc nghiệm')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          const FigmaHeroBanner(
+            badge: 'FastAPI + Ollama Streaming',
+            title: 'Thiết lập bài kiểm tra AI',
+            subtitle:
+                'Chọn ghi chú nguồn, số lượng 5–10 câu và mức độ thử thách.',
+          ),
+          const SizedBox(height: 20),
+          const Text('1. Chọn ghi chú nguồn',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<NoteModel>(
+            value: _selectedNote,
+            dropdownColor: AppTheme.cardDark,
+            items: notes
+                .map((n) => DropdownMenuItem(value: n, child: Text(n.title)))
+                .toList(),
+            onChanged:
+                _isStreaming ? null : (v) => setState(() => _selectedNote = v),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('2. Số lượng câu hỏi (5–10 câu)',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              Text('$_count câu',
+                  style: const TextStyle(
+                      color: AppTheme.primaryPurple,
+                      fontWeight: FontWeight.w800)),
+            ],
+          ),
+          Slider(
+            value: _count.toDouble(),
+            min: 5,
+            max: 10,
+            divisions: 5,
+            activeColor: AppTheme.primaryPurple,
+            onChanged:
+                _isStreaming ? null : (v) => setState(() => _count = v.round()),
+          ),
+          const SizedBox(height: 12),
+          const Text('3. Độ khó câu hỏi',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+          const SizedBox(height: 10),
+          Row(
+            children: DifficultyLevel.values.map((level) {
+              final selected = _difficulty == level;
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: ChoiceChip(
+                    label: Center(child: Text(level.label)),
+                    selected: selected,
+                    selectedColor: AppTheme.primaryPurple,
+                    backgroundColor: AppTheme.cardDark,
+                    onSelected: _isStreaming
+                        ? null
+                        : (_) => setState(() => _difficulty = level),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 24),
+          FigmaPrimaryButton(
+            label:
+                _isStreaming ? 'AI đang tạo câu hỏi...' : 'Tạo câu hỏi bằng AI',
+            icon: Icons.auto_awesome,
+            onPressed: _isStreaming ? null : _generate,
+          ),
+          if (_streamLogs.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppTheme.cardDark,
+                borderRadius: BorderRadius.circular(16),
+                border:
+                    Border.all(color: AppTheme.primaryPurple.withOpacity(0.5)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'STREAMING SSE ĐANG XỬ LÝ...',
+                    style: TextStyle(
+                      color: AppTheme.primaryPurple,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ..._streamLogs.map(
+                    (log) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.check_circle,
+                              color: AppTheme.accentTeal, size: 16),
+                          const SizedBox(width: 8),
+                          Expanded(
+                              child: Text(log,
+                                  style: const TextStyle(fontSize: 13))),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

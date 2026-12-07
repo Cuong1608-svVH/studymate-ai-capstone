@@ -1,0 +1,197 @@
+enum DifficultyLevel { easy, medium, hard }
+
+extension DifficultyExt on DifficultyLevel {
+  String get label {
+    switch (this) {
+      case DifficultyLevel.easy:
+        return 'Dễ';
+      case DifficultyLevel.medium:
+        return 'Trung bình';
+      case DifficultyLevel.hard:
+        return 'Khó';
+    }
+  }
+}
+
+class SubjectModel {
+  final String id;
+  final String name;
+  final String description;
+  final String progressText;
+  final double mastery;
+
+  SubjectModel({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.progressText,
+    required this.mastery,
+  });
+
+  SubjectModel copyWith({
+    String? name,
+    String? description,
+    String? progressText,
+    double? mastery,
+  }) {
+    return SubjectModel(
+      id: id,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      progressText: progressText ?? this.progressText,
+      mastery: mastery ?? this.mastery,
+    );
+  }
+}
+
+class NoteModel {
+  final String id;
+  final String subjectId;
+  final String subjectName;
+  final String title;
+  final String content;
+  final String keyTakeaway;
+  final DateTime updatedAt;
+  final bool isSynced;
+
+  NoteModel({
+    required this.id,
+    required this.subjectId,
+    required this.subjectName,
+    required this.title,
+    required this.content,
+    required this.keyTakeaway,
+    required this.updatedAt,
+    this.isSynced = true,
+  });
+
+  NoteModel copyWith({
+    String? title,
+    String? content,
+    String? keyTakeaway,
+    DateTime? updatedAt,
+    bool? isSynced,
+  }) {
+    return NoteModel(
+      id: id,
+      subjectId: subjectId,
+      subjectName: subjectName,
+      title: title ?? this.title,
+      content: content ?? this.content,
+      keyTakeaway: keyTakeaway ?? this.keyTakeaway,
+      updatedAt: updatedAt ?? this.updatedAt,
+      isSynced: isSynced ?? this.isSynced,
+    );
+  }
+}
+
+class QuestionModel {
+  final String id;
+  final String questionText;
+  final List<String> options;
+  final int correctIndex;
+  final String explanation;
+
+  QuestionModel({
+    required this.id,
+    required this.questionText,
+    required this.options,
+    required this.correctIndex,
+    required this.explanation,
+  });
+}
+
+class QuizResultModel {
+  final String id;
+  final String quizTitle;
+  final String subjectName;
+  final int score;
+  final int totalQuestions;
+  final int durationSeconds;
+  final DateTime completedAt;
+  final List<QuestionModel> questions;
+  final Map<int, int> userAnswers;
+
+  QuizResultModel({
+    required this.id,
+    required this.quizTitle,
+    required this.subjectName,
+    required this.score,
+    required this.totalQuestions,
+    required this.durationSeconds,
+    required this.completedAt,
+    required this.questions,
+    required this.userAnswers,
+  });
+}
+
+class FlashcardModel {
+  final String id;
+  final String deckName;
+  final String front;
+  final String back;
+  final String example;
+  final String memoryRating; // Chưa học, Khó, Tốt, Dễ
+
+  FlashcardModel({
+    required this.id,
+    required this.deckName,
+    required this.front,
+    required this.back,
+    required this.example,
+    this.memoryRating = 'Chưa đánh giá',
+  });
+
+  FlashcardModel copyWith({String? memoryRating}) {
+    return FlashcardModel(
+      id: id,
+      deckName: deckName,
+      front: front,
+      back: back,
+      example: example,
+      memoryRating: memoryRating ?? this.memoryRating,
+    );
+  }
+}
+
+class VocabItem {
+  final String word;
+  final String phonetic;
+  final String meaning;
+  final String example;
+  final List<String> options;
+  final int correctIndex;
+
+  VocabItem({
+    required this.word,
+    required this.phonetic,
+    required this.meaning,
+    required this.example,
+    required this.options,
+    required this.correctIndex,
+  });
+}
+
+class AppNotificationItem {
+  final String id;
+  final String badge;
+  final String title;
+  final String subtitle;
+  final bool isRead;
+
+  AppNotificationItem({
+    required this.id,
+    required this.badge,
+    required this.title,
+    required this.subtitle,
+    this.isRead = false,
+  });
+
+  AppNotificationItem copyWith({bool? isRead}) => AppNotificationItem(
+        id: id,
+        badge: badge,
+        title: title,
+        subtitle: subtitle,
+        isRead: isRead ?? this.isRead,
+      );
+}
